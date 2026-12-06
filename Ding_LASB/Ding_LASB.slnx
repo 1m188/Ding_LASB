@@ -1,2 +1,4 @@
 <Solution>
+  <Project Path="LASB.Payload/LASB.Payload.csproj" />
+  <Project Path="LASB.Trainer/LASB.Trainer.csproj" />
 </Solution>
