@@ -134,11 +134,13 @@ namespace LASB.Trainer
 
         private static void EmitStub(List<byte> code, List<Fixup> fixups)
         {
-            Emit(code, 0x48, 0x83, 0xEC, 0x28);
+            // 保存非易失寄存器并保持 16 字节栈对齐，预留 32 字节 Win64 shadow space。
+            Emit(code, 0x53, 0x41, 0x54, 0x41, 0x55, 0x48, 0x83, 0xEC, 0x20);
             CallExport(code, fixups, "mono_get_root_domain");
             Emit(code, 0x48, 0x89, 0xC3);
             Emit(code, 0x48, 0x89, 0xD9);
             CallExport(code, fixups, "mono_thread_attach");
+            Emit(code, 0x49, 0x89, 0xC5);
 
             MovImm64(code, fixups, "data");
             Emit(code, 0x48, 0x89, 0xC1);
@@ -179,7 +181,11 @@ namespace LASB.Trainer
             Emit(code, 0x45, 0x31, 0xC9);
             CallExport(code, fixups, "mono_runtime_invoke");
 
-            Emit(code, 0x31, 0xC0, 0x48, 0x83, 0xC4, 0x28, 0xC3);
+            // 退出远程线程前从 Mono 运行时解绑，避免退出清理或 GC 阶段挂起。
+            Emit(code, 0x4C, 0x89, 0xE9);
+            CallExport(code, fixups, "mono_thread_detach");
+
+            Emit(code, 0x31, 0xC0, 0x48, 0x83, 0xC4, 0x20, 0x41, 0x5D, 0x41, 0x5C, 0x5B, 0xC3);
         }
 
         private static void Emit(List<byte> code, params byte[] bytes)

@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Reflection;
-using System.Threading;
 using Ding_LASB.Shared;
 
 namespace LASB.Payload
@@ -15,19 +14,31 @@ namespace LASB.Payload
             try
             {
                 LoadHarmony();
-
-                Thread server = new Thread(CommandServer.Run)
-                {
-                    IsBackground = true,
-                    Name = "LASB.CommandServer"
-                };
-                server.Start();
+                RegisterShutdownHooks();
+                CommandServer.Start();
                 return 0;
             }
             catch (Exception error)
             {
                 Logs.Write("负载初始化失败", error);
                 throw;
+            }
+        }
+
+        private static void RegisterShutdownHooks()
+        {
+            AppDomain.CurrentDomain.ProcessExit += (_, __) => CommandServer.Shutdown();
+            AppDomain.CurrentDomain.DomainUnload += (_, __) => CommandServer.Shutdown();
+
+            Type application = ReflectionTools.FindType("UnityEngine.Application", false);
+            EventInfo quitting = application?.GetEvent("quitting", BindingFlags.Public | BindingFlags.Static);
+            if (quitting != null)
+            {
+                Delegate handler = Delegate.CreateDelegate(
+                    quitting.EventHandlerType,
+                    typeof(CommandServer),
+                    nameof(CommandServer.Shutdown));
+                quitting.AddEventHandler(null, handler);
             }
         }
 
