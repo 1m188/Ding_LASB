@@ -17,6 +17,7 @@ namespace LASB.Trainer
         private static readonly List<FeatureItem> Items =
         [
             new("锁定海平面", "SeaLevelLock", 1),
+            new("自动完成小目标", "MiniObjectiveAutoComplete", 2),
         ];
 
         private static readonly TrainerState State = new() { Items = Items };
