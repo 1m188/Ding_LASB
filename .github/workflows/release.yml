@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: 发布构建
+        shell: pwsh
+        run: ./publish.ps1
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ding_LASB-${{ github.event.release.tag_name }}
+          path: Ding_LASB/LASB.Trainer/bin/Release/net10.0/win-x64/publish/Ding_LASB.exe
+
+      - name: 附加到 Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload $env:TAG "Ding_LASB/LASB.Trainer/bin/Release/net10.0/win-x64/publish/Ding_LASB.exe" --clobber
